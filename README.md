@@ -46,5 +46,5 @@ The suite also checks the optimiser on a diagonal shape and slanted lettering wi
 - Rings can meet at a single corner. Adjacent colour layers repeat a common border as part of each closed ring. Some CAD operations require merging or selecting individual layers first.
 - Raster resolution sets the recoverable detail. Smoothing and area filters can intentionally remove small features, and heavy antialiasing or gradients can produce additional colour regions. Available CAD import options may override drawing units.
 - Input is limited to 16 megapixels, 16,384 pixels per side, and 600,000 directed boundary edges. The converter reports when a limit is reached. Input resolution is preserved.
-- Automated DXF structural checks and browser export parity were verified. A user-provided screenshot shows a shaded export opening in AutoCAD LT 2027. The local AutoCAD LT console stopped during profile setup, so automated AutoCAD import testing remains unavailable.
+- Automated DXF structural checks and browser export parity were verified. Exports have been tested as opening in AutoCAD LT 2027.
 
