@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Trace PNG images into editable, precisely scaled DXF polylines in your browser.">
+  <title>PNG to DXF</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="geometry.js"></script>
+  <script defer src="processing.js"></script>
+  <script defer src="colour.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i></span><div><h1>PNG to DXF</h1><p>Raster to CAD converter</p></div></div>
+    <span class="local"><span aria-hidden="true">●</span> Local processing</span>
+  </header>
+  <main>
+    <section class="upload" id="drop">
+      <span class="upload-icon" aria-hidden="true">↑</span>
+      <div><h2>Drop a PNG here</h2><p id="fileLabel">Choose a logo, icon or silhouette to trace.</p></div>
+      <div class="upload-actions"><button type="button" id="sample" class="plain">Try example</button>
+      <label class="button choose" for="file" tabindex="0">Choose PNG</label><input class="sr-only" id="file" type="file" accept=".png,image/png" tabindex="-1">
+      <button type="button" id="export" class="button export" disabled>Download DXF</button></div>
+    </section>
+    <div class="layout">
+      <div class="workspace">
+        <section class="panel preview-panel" aria-label="Previews">
+          <div class="preview">
+            <div class="panel-head"><h2>Original raster</h2><output id="sourceSize">—</output></div>
+            <div class="surface raster"><img id="original" alt="Uploaded PNG" hidden><span id="rasterEmpty">Source image appears here</span></div>
+          </div>
+          <div class="preview">
+            <div class="panel-head"><h2>Vector preview</h2><output id="scaleLabel">CAD view</output></div>
+            <div class="surface vector" id="cad">
+              <svg id="drawing" xmlns="http://www.w3.org/2000/svg" aria-label="Exported contours" role="img"></svg>
+              <span id="vectorEmpty">Vector geometry appears here</span>
+              <div class="tools" aria-label="Preview controls">
+                <button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button>
+                <button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button>
+                <button type="button" id="fit" title="Fit to view">Fit</button>
+              </div>
+            </div>
+          </div>
+          <div class="view-options"><span>Drag to pan · Scroll to zoom</span><label><input type="checkbox" id="fill"> Filled</label><label><input type="checkbox" id="vertices"> Vertices</label></div>
+        </section>
+        <section class="panel metrics">
+          <div class="panel-head"><h2>Geometry report</h2><output id="state" role="status" aria-live="polite">Awaiting image</output></div>
+          <dl>
+            <div><dt>Contours</dt><dd id="statContours">—</dd></div>
+            <div><dt>Internal holes</dt><dd id="statHoles">—</dd></div>
+            <div><dt>Original vertices</dt><dd id="statOriginal">—</dd></div>
+            <div><dt>Export vertices</dt><dd id="statVertices">—</dd></div>
+            <div><dt>Vertex reduction</dt><dd id="statReduction">—</dd></div>
+            <div><dt>DXF size</dt><dd id="statSize">—</dd></div>
+            <div class="span"><dt>Geometry dimensions</dt><dd id="statDimensions">—</dd></div>
+          </dl>
+          <p id="warning" class="warning" hidden></p>
+        </section>
+      </div>
+      <aside class="sidebar" aria-label="Conversion settings">
+        <section class="panel controls">
+          <div class="panel-head"><h2>Image processing</h2><button id="reset" class="plain" type="button">Reset settings</button></div>
+          <div class="fields">
+            <label class="row" for="mode">Mode <select id="mode"><option value="mono">Monochrome</option><option value="color">Multicolour</option></select></label>
+            <label class="slider" id="thresholdRow"><span>Brightness threshold <output for="threshold" id="thresholdValue"></output></span><input id="threshold" type="range" min="0" max="255"></label>
+            <label class="slider" id="colorRow" hidden><span>Maximum colours <output for="colors" id="colorsValue"></output></span><input id="colors" type="range" min="2" max="8"></label>
+            <label class="check" id="matteRow" hidden><input type="checkbox" id="removeMatte"> Remove solid background</label>
+            <label class="check"><input type="checkbox" id="alpha"> Remove transparent background</label>
+            <label class="check"><input type="checkbox" id="invert"> Invert foreground selection</label>
+            <p id="alphaHint" class="hint" hidden>Transparency defines the foreground for this PNG.</p>
+            <label class="slider"><span>Image smoothing <output for="blur" id="blurValue"></output></span><input id="blur" type="range" min="0" max="5"></label>
+            <label class="row">Minimum feature <span class="input-unit"><input id="noise" type="number" min="1" max="1000000" step="1"><span>px²</span></span></label>
+          </div>
+        </section>
+        <section class="panel controls">
+          <div class="panel-head"><h2>Geometry</h2></div>
+          <div class="fields">
+            <label class="check"><input type="checkbox" id="optimise" aria-describedby="optimiseHint"> Optimise edges for text and logos</label>
+            <p id="optimiseHint" class="hint">Smooths pixel steps and protects letter counters and sharp corners.</p>
+            <label class="row">Simplification <span class="input-unit"><input id="tolerance" type="number" min="0" max="1000" step="0.05"><span>mm</span></span></label>
+            <label class="slider"><span>Curve smoothing <output for="smooth" id="smoothValue"></output></span><input id="smooth" type="range" min="0" max="1" step="0.05"></label>
+            <label class="row">Minimum contour area <span class="input-unit"><input id="area" type="number" min="0" max="1000000" step="1"><span>px²</span></span></label>
+            <label class="check"><input type="checkbox" id="shade" aria-describedby="shadeHint"> Export solid colour fills</label>
+            <p id="shadeHint" class="hint">Adds DXF hatches. Use Multicolour to match the PNG palette.</p>
+          </div>
+        </section>
+        <section class="panel controls">
+          <div class="panel-head"><h2>Output dimensions</h2><select id="unit" aria-label="Drawing unit"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">in</option></select></div>
+          <div class="fields">
+            <div class="dimension-fields">
+              <label>Width <input id="width" type="number" min="0.000001" max="1000000000" step="any"></label>
+              <label>Height <input id="height" type="number" min="0.000001" max="1000000000" step="any"></label>
+            </div>
+            <label class="check"><input type="checkbox" id="lock"> Lock aspect ratio</label>
+            <label class="check"><input type="checkbox" id="crop"> Scale to visible geometry</label>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
+

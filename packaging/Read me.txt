@@ -1,0 +1,14 @@
+PNG to DXF for Windows
+
+1. Extract all files from the ZIP.
+2. Open "Create Desktop Shortcut.cmd".
+3. Double-click "PNG to DXF" on your desktop to open the converter in your browser.
+
+The shortcut script copies the app to %LOCALAPPDATA%\PNG to DXF for your
+Windows account. It does not require administrator access. Once the shortcut
+works, you can delete the extracted ZIP folder. To update, extract the new
+package and run the shortcut script again.
+
+Portable use: Open png-to-dxf.html directly from any folder. The converter
+runs offline in your browser. Your images stay on your device.
+

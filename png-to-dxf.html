@@ -1,0 +1,1386 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Trace PNG images into editable, precisely scaled DXF polylines in your browser.">
+  <title>PNG to DXF</title>
+  <style>
+:root{color-scheme:light;--bg:#edf2f5;--panel:#fff;--text:#182930;--muted:#506772;--line:#d5e0e5;--accent:#06685f;--accent-light:#e2f3ef;--dark:#102027;font-family:"Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--bg)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-size:1rem}
+button,input,select{font:inherit}
+button,label.button,select{cursor:pointer}
+button:disabled,input:disabled{cursor:default;opacity:.55}
+:focus-visible{outline:3px solid #169d90;outline-offset:3px}
+h1,h2,p,dl,dd{margin:0}
+h1{font-size:1.38rem;line-height:1.2;letter-spacing:-.025em}
+h2{font-size:.96rem;font-weight:700}
+.top{display:flex;justify-content:space-between;align-items:center;min-height:75px;padding:12px max(24px,calc((100vw - 1500px)/2));background:#11272c;color:#f2faf9;border-bottom:3px solid #298476}
+.brand{display:flex;align-items:center;gap:13px}
+.brand p{font-size:.81rem;color:#acd0cc;margin-top:3px}
+.brand-icon{display:grid;place-items:center;width:39px;height:39px;border:1px solid #58998f;border-radius:7px;background:#193b3c}
+.brand-icon i{width:16px;height:16px;border:2px solid #7ae5cf;transform:rotate(45deg);position:relative}
+.brand-icon i::after{content:"";height:6px;width:6px;border:1px solid #7ae5cf;position:absolute;inset:3px}
+.local{font-size:.83rem;color:#d5efea;white-space:nowrap}
+.local span{color:#74e1b5;margin-right:5px}
+main{max-width:1548px;margin:auto;padding:24px}
+.upload{display:flex;align-items:center;gap:14px;background:#f7fcfb;border:1px dashed #78a69f;border-radius:9px;padding:16px 18px;margin-bottom:19px}
+.upload.drag{background:#cef0e9;border-color:var(--accent)}
+.upload-icon{font-size:1.45rem;font-weight:600;display:grid;place-items:center;width:40px;height:40px;border-radius:6px;background:var(--accent-light);color:var(--accent);flex:none}
+.upload p{font-size:.875rem;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.upload-actions{margin-left:auto;display:flex;align-items:center;gap:10px;flex:none}
+.button,.plain,.tools button{border-radius:5px;font-size:.875rem;font-weight:650}
+.button{display:inline-flex;align-items:center;justify-content:center;min-height:38px;border:1px solid var(--accent);padding:8px 13px;background:var(--accent);color:white}
+.button:hover:not(:disabled){background:#07574f}
+.button.choose{background:#fff;color:var(--accent)}
+.button.choose:hover{background:var(--accent-light)}
+.plain{border:0;padding:6px 4px;background:transparent;color:var(--accent)}
+.plain:hover{text-decoration:underline}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(298px,335px);gap:19px;align-items:start}
+.workspace,.sidebar{display:grid;gap:16px;min-width:0}
+.panel{border:1px solid var(--line);background:var(--panel);border-radius:8px;overflow:hidden}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:7px;padding:10px 13px;min-height:46px;border-bottom:1px solid var(--line)}
+.panel-head output,.view-options span{color:var(--muted);font-size:.81rem}
+.preview-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.preview+.preview{border-left:1px solid var(--line)}
+.surface{height:clamp(240px,34vw,515px);position:relative;display:grid;place-items:center;overflow:hidden;font-size:.85rem}
+.raster{color:#415c65;background-color:#f5f8f9;background-image:conic-gradient(#e6ecee 25%,#f5f8f9 0 50%,#e6ecee 0 75%,#f5f8f9 0);background-size:24px 24px}
+.raster img{width:90%;height:90%;object-fit:contain;position:absolute}
+.vector{color:#b5cccd;background-color:var(--dark);background-image:linear-gradient(#22383e 1px,transparent 1px),linear-gradient(90deg,#22383e 1px,transparent 1px);background-size:23px 23px;background-position:center;touch-action:none}
+.vector.ready{cursor:grab}
+.vector.ready:active{cursor:grabbing}
+#drawing{width:100%;height:100%;position:absolute;inset:0}
+#drawing path{vector-effect:non-scaling-stroke}
+.tools{position:absolute;right:9px;bottom:9px;display:flex;gap:3px}
+.tools button{background:#20373d;border:1px solid #446269;color:#ecfbfb;min-width:32px;min-height:29px}
+.tools button:hover{background:#2c4b51}
+.view-options{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;gap:13px;border-top:1px solid var(--line);padding:8px 13px;font-size:.875rem}
+.view-options span{margin-right:auto}
+input[type=checkbox],input[type=range]{accent-color:var(--accent)}
+input[type=checkbox]{width:16px;height:16px;vertical-align:middle;margin:0 4px 0 0}
+.metrics dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line)}
+.metrics dl>div{background:#fff;padding:11px 13px}
+.metrics dt{font-size:.81rem;color:var(--muted);margin-bottom:4px}
+.metrics dd{font-size:1rem;font-weight:660;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.metrics .span{grid-column:1/-1}
+.warning{border-top:1px solid #e8d8ad;padding:10px 13px;color:#734d12;background:#fff8e8;font-size:.875rem}
+.fields{display:grid;gap:12px;padding:12px 13px;font-size:.875rem}
+.row,.slider span{display:flex;align-items:center;justify-content:space-between;gap:8px}
+input[type=number],select{border:1px solid #b8cbd1;border-radius:4px;background:#f8fbfc;color:var(--text);padding:5px 7px;min-height:33px}
+.input-unit{display:flex;align-items:center;gap:5px;color:var(--muted)}
+.input-unit input{width:85px}
+.input-unit span{min-width:20px;text-align:right}
+.slider input{display:block;width:100%;margin:5px 0 0}
+output{font-variant-numeric:tabular-nums}
+.slider output{color:var(--accent);font-weight:650}
+.check{display:flex;align-items:center;gap:4px}
+.hint{font-size:.81rem;color:var(--muted)}
+.dimension-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dimension-fields input{display:block;width:100%;margin-top:4px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:1000px){.surface{height:clamp(235px,38vw,400px)}}
+@media(max-width:840px){.layout{grid-template-columns:1fr}.sidebar{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+@media(max-width:620px){.upload{flex-wrap:wrap}.upload-actions{margin-left:0;width:100%;justify-content:flex-end;flex-wrap:wrap}}
+@media(max-width:520px){main{padding:12px}.top{padding:10px 12px}.upload{padding:11px}.preview-panel,.sidebar{grid-template-columns:1fr}.preview+.preview{border-left:0;border-top:1px solid var(--line)}.view-options{flex-wrap:wrap}.surface{height:230px}}
+
+
+</style>
+  
+  
+  
+  
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i></span><div><h1>PNG to DXF</h1><p>Raster to CAD converter</p></div></div>
+    <span class="local"><span aria-hidden="true">●</span> Local processing</span>
+  </header>
+  <main>
+    <section class="upload" id="drop">
+      <span class="upload-icon" aria-hidden="true">↑</span>
+      <div><h2>Drop a PNG here</h2><p id="fileLabel">Choose a logo, icon or silhouette to trace.</p></div>
+      <div class="upload-actions"><button type="button" id="sample" class="plain">Try example</button>
+      <label class="button choose" for="file" tabindex="0">Choose PNG</label><input class="sr-only" id="file" type="file" accept=".png,image/png" tabindex="-1">
+      <button type="button" id="export" class="button export" disabled>Download DXF</button></div>
+    </section>
+    <div class="layout">
+      <div class="workspace">
+        <section class="panel preview-panel" aria-label="Previews">
+          <div class="preview">
+            <div class="panel-head"><h2>Original raster</h2><output id="sourceSize">—</output></div>
+            <div class="surface raster"><img id="original" alt="Uploaded PNG" hidden><span id="rasterEmpty">Source image appears here</span></div>
+          </div>
+          <div class="preview">
+            <div class="panel-head"><h2>Vector preview</h2><output id="scaleLabel">CAD view</output></div>
+            <div class="surface vector" id="cad">
+              <svg id="drawing" xmlns="http://www.w3.org/2000/svg" aria-label="Exported contours" role="img"></svg>
+              <span id="vectorEmpty">Vector geometry appears here</span>
+              <div class="tools" aria-label="Preview controls">
+                <button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button>
+                <button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button>
+                <button type="button" id="fit" title="Fit to view">Fit</button>
+              </div>
+            </div>
+          </div>
+          <div class="view-options"><span>Drag to pan · Scroll to zoom</span><label><input type="checkbox" id="fill"> Filled</label><label><input type="checkbox" id="vertices"> Vertices</label></div>
+        </section>
+        <section class="panel metrics">
+          <div class="panel-head"><h2>Geometry report</h2><output id="state" role="status" aria-live="polite">Awaiting image</output></div>
+          <dl>
+            <div><dt>Contours</dt><dd id="statContours">—</dd></div>
+            <div><dt>Internal holes</dt><dd id="statHoles">—</dd></div>
+            <div><dt>Original vertices</dt><dd id="statOriginal">—</dd></div>
+            <div><dt>Export vertices</dt><dd id="statVertices">—</dd></div>
+            <div><dt>Vertex reduction</dt><dd id="statReduction">—</dd></div>
+            <div><dt>DXF size</dt><dd id="statSize">—</dd></div>
+            <div class="span"><dt>Geometry dimensions</dt><dd id="statDimensions">—</dd></div>
+          </dl>
+          <p id="warning" class="warning" hidden></p>
+        </section>
+      </div>
+      <aside class="sidebar" aria-label="Conversion settings">
+        <section class="panel controls">
+          <div class="panel-head"><h2>Image processing</h2><button id="reset" class="plain" type="button">Reset settings</button></div>
+          <div class="fields">
+            <label class="row" for="mode">Mode <select id="mode"><option value="mono">Monochrome</option><option value="color">Multicolour</option></select></label>
+            <label class="slider" id="thresholdRow"><span>Brightness threshold <output for="threshold" id="thresholdValue"></output></span><input id="threshold" type="range" min="0" max="255"></label>
+            <label class="slider" id="colorRow" hidden><span>Maximum colours <output for="colors" id="colorsValue"></output></span><input id="colors" type="range" min="2" max="8"></label>
+            <label class="check" id="matteRow" hidden><input type="checkbox" id="removeMatte"> Remove solid background</label>
+            <label class="check"><input type="checkbox" id="alpha"> Remove transparent background</label>
+            <label class="check"><input type="checkbox" id="invert"> Invert foreground selection</label>
+            <p id="alphaHint" class="hint" hidden>Transparency defines the foreground for this PNG.</p>
+            <label class="slider"><span>Image smoothing <output for="blur" id="blurValue"></output></span><input id="blur" type="range" min="0" max="5"></label>
+            <label class="row">Minimum feature <span class="input-unit"><input id="noise" type="number" min="1" max="1000000" step="1"><span>px²</span></span></label>
+          </div>
+        </section>
+        <section class="panel controls">
+          <div class="panel-head"><h2>Geometry</h2></div>
+          <div class="fields">
+            <label class="check"><input type="checkbox" id="optimise" aria-describedby="optimiseHint"> Optimise edges for text and logos</label>
+            <p id="optimiseHint" class="hint">Smooths pixel steps and protects letter counters and sharp corners.</p>
+            <label class="row">Simplification <span class="input-unit"><input id="tolerance" type="number" min="0" max="1000" step="0.05"><span>mm</span></span></label>
+            <label class="slider"><span>Curve smoothing <output for="smooth" id="smoothValue"></output></span><input id="smooth" type="range" min="0" max="1" step="0.05"></label>
+            <label class="row">Minimum contour area <span class="input-unit"><input id="area" type="number" min="0" max="1000000" step="1"><span>px²</span></span></label>
+            <label class="check"><input type="checkbox" id="shade" aria-describedby="shadeHint"> Export solid colour fills</label>
+            <p id="shadeHint" class="hint">Adds DXF hatches. Use Multicolour to match the PNG palette.</p>
+          </div>
+        </section>
+        <section class="panel controls">
+          <div class="panel-head"><h2>Output dimensions</h2><select id="unit" aria-label="Drawing unit"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">in</option></select></div>
+          <div class="fields">
+            <div class="dimension-fields">
+              <label>Width <input id="width" type="number" min="0.000001" max="1000000000" step="any"></label>
+              <label>Height <input id="height" type="number" min="0.000001" max="1000000000" step="any"></label>
+            </div>
+            <label class="check"><input type="checkbox" id="lock"> Lock aspect ratio</label>
+            <label class="check"><input type="checkbox" id="crop"> Scale to visible geometry</label>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+<script>
+/* Pure raster and CAD operations, shared by the UI, worker and tests. */
+function createGeometry() {
+  'use strict';
+  const units = { mm: [1, 4], cm: [10, 5], m: [1000, 6], in: [25.4, 1] };
+  const defaults = {
+    mode: 'mono', threshold: 128, invert: false, alpha: true, blur: 0,
+    noise: 1, area: 0, tolerance: 0.15, smooth: 0, optimise: false, colors: 4, removeMatte: true, shade: false,
+    unit: 'mm', width: 100, height: 100, lock: true, driver: 'width', crop: true
+  };
+  const luminance = (r, g, b) => (54 * r + 183 * g + 19 * b) / 256;
+  const cadPrecision = value => Number(value.toFixed(16));
+  const area = points => points.reduce((sum, [x, y], i) => {
+    const [u, v] = points[(i + 1) % points.length];
+    return sum + x * v - y * u;
+  }, 0) / 2;
+
+  function bounds(rings) {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const points of rings) for (const [x, y] of points) {
+      minX = Math.min(x, minX); maxX = Math.max(x, maxX);
+      minY = Math.min(y, minY); maxY = Math.max(y, maxY);
+    }
+    return { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY };
+  }
+
+  function trace(labels, width, height) {
+    const edges = new Uint8Array(labels.length);
+    const labelAt = (x, y) => x < 0 || x >= width || y < 0 || y >= height
+      ? 0 : labels[y * width + x];
+    const dx = [1, 0, -1, 0], dy = [0, 1, 0, -1];
+    // Clockwise edges keep the region on the right. At a diagonal contact,
+    // prefer the right turn so foreground pixels are four-connected.
+    const cellX = [0, -1, -1, 0], cellY = [0, 0, -1, -1], turns = [1, 0, 3, 2];
+    let edgeCount = 0;
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const i = y * width + x, label = labels[i];
+      if (!label) continue;
+      for (let d = 0; d < 4; d++) if (labelAt(x + dy[d], y - dx[d]) !== label) {
+        edges[i] |= 1 << d;
+        if (++edgeCount > 600000) throw Error('The image has too many boundary edges. Increase noise removal or smoothing and try again.');
+      }
+    }
+    const rings = [];
+    for (let i = 0; i < labels.length; i++) while (edges[i]) {
+      const label = labels[i], startDir = 31 - Math.clz32(edges[i] & -edges[i]);
+      let x = i % width - cellX[startDir], y = Math.floor(i / width) - cellY[startDir];
+      const startX = x, startY = y;
+      let d = startDir, shared = false;
+      const points = [], offsets = new Map();
+      do {
+        const key = y * (width + 1) + x;
+        if (offsets.has(key)) {
+          // A pinch can revisit a corner in one walk. Split it into simple loops.
+          const offset = offsets.get(key), loop = points.splice(offset);
+          for (const [u, v] of loop) offsets.delete(v * (width + 1) + u);
+          rings.push({ points: loop, label, shared: true });
+        }
+        offsets.set(key, points.length);
+        points.push([x, y]);
+        const cx = x + cellX[d], cy = y + cellY[d];
+        const outside = labelAt(cx + dy[d], cy - dx[d]);
+        shared ||= outside !== 0;
+        edges[cy * width + cx] &= ~(1 << d);
+        x += dx[d]; y += dy[d];
+        if (x === startX && y === startY) break;
+        let next = -1;
+        for (const turn of turns) {
+          const nd = (d + turn) % 4;
+          const nx = x + cellX[nd], ny = y + cellY[nd];
+          if (labelAt(nx, ny) === label && (edges[ny * width + nx] & (1 << nd))) {
+            next = nd;
+            break;
+          }
+        }
+        if (next < 0) throw Error('An open contour was detected.');
+        d = next;
+      } while (true);
+      rings.push({ points, label, shared });
+    }
+    return rings.map(ring => ({ ...ring, signedArea: area(ring.points) }));
+  }
+
+  function preprocess(rgba, width, height, settings) {
+    const { alpha, invert, threshold, blur } = settings;
+    const tones = new Uint8Array(width * height);
+    let hasAlpha = false;
+    for (let i = 0; i < rgba.length; i += 4) {
+      if (rgba[i + 3] < 128) hasAlpha = true;
+      const a = rgba[i + 3] / 255;
+      const tone = luminance(rgba[i], rgba[i + 1], rgba[i + 2]);
+      tones[i / 4] = Math.round(tone * a + 255 * (1 - a));
+    }
+    const maskAlpha = alpha && hasAlpha;
+    if (maskAlpha) {
+      // Transparency defines the background. Antialiasing is cut at 50% coverage.
+      for (let i = 0; i < tones.length; i++) tones[i] = rgba[i * 4 + 3] >= 128 ? 0 : 255;
+    }
+    const filtered = blur ? boxBlur(tones, width, height, blur) : tones;
+    const labels = new Uint8Array(tones.length);
+    for (let i = 0; i < labels.length; i++) {
+      if (maskAlpha) labels[i] = rgba[i * 4 + 3] >= 128 && (blur === 0 || filtered[i] < 128) ? 1 : 0;
+      else labels[i] = (invert ? filtered[i] >= threshold : filtered[i] <= threshold) ? 1 : 0;
+    }
+    return { labels, palette: [null, '#67e8d4'], maskAlpha };
+  }
+
+  function boxBlur(values, width, height, radius) {
+    const temp = new Uint8Array(values.length), output = new Uint8Array(values.length);
+    // Two sliding box passes with clamped borders are linear in pixel count.
+    function pass(source, target, count, length, step, stride) {
+      for (let line = 0; line < count; line++) {
+        const offset = line * stride;
+        const at = index => source[offset + Math.max(0, Math.min(length - 1, index)) * step];
+        let sum = 0;
+        for (let k = -radius; k <= radius; k++) sum += at(k);
+        for (let k = 0; k < length; k++) {
+          target[offset + k * step] = Math.round(sum / (2 * radius + 1));
+          sum += at(k + radius + 1) - at(k - radius);
+        }
+      }
+    }
+    pass(values, temp, height, width, 1, width);
+    pass(temp, output, width, height, width, 1);
+    return output;
+  }
+
+  function transform(rings, imageWidth, imageHeight, settings) {
+    const visible = bounds(rings.map(ring => ring.points));
+    const frame = settings.crop && rings.length ? visible :
+      { minX: 0, minY: 0, maxX: imageWidth, maxY: imageHeight, width: imageWidth, height: imageHeight };
+    const ratio = frame.width / frame.height;
+    let { width, height } = settings;
+    if (settings.lock) {
+      if (settings.driver === 'height') width = height * ratio;
+      else height = width / ratio;
+    }
+    if (![width, height].every(value => Number.isFinite(value) && value > 0 && value <= 1e9)) {
+      throw Error('Output width and height must be positive and at most 1 billion drawing units.');
+    }
+    const sx = width / frame.width, sy = height / frame.height;
+    const contours = rings.map(ring => ({
+      ...ring, hole: ring.signedArea < 0,
+      points: ring.points.map(([x, y]) =>
+        [cadPrecision((x - frame.minX) * sx), cadPrecision((frame.maxY - y) * sy)])
+    }));
+    const actual = contours.length ? bounds(contours.map(ring => ring.points)) : { width: 0, height: 0 };
+    return { contours, width, height, actual, sx, sy };
+  }
+
+  function dxf(model, unit, palette, multicolour = false) {
+    const lines = [];
+    const add = (...values) => { for (const value of values) lines.push(String(value)); };
+    const layer = label => label === 0 ? '0' : !multicolour ? 'OUTLINE' :
+      'COLOR_' + palette[label].slice(1).toUpperCase();
+    const labels = [0, ...new Set(model.contours.map(ring => ring.label))];
+    const handle = value => value.toString(16).toUpperCase();
+    const coord = value => value.toFixed(16).replace(/\.?0+$/, '');
+    const objects = {
+      root: '17', groups: '18', plotStyles: '19', normalPlotStyle: '1A', layouts: '1B'
+    };
+    const spaces = [
+      { name: '*Model_Space', record: '5', start: '6', end: '7', layout: '1C', title: 'Model' },
+      { name: '*Paper_Space', record: '8', start: '9', end: 'A', layout: '1D', title: 'Layout1' }
+    ];
+    const firstEntity = 32 + labels.length;
+    const fills = model.fills ?? [];
+    const box = model.actual;
+    function table(name, id, count) {
+      add(0, 'TABLE', 2, name, 5, id, 330, '0', 100, 'AcDbSymbolTable', 70, count);
+    }
+    add(0, 'SECTION', 2, 'HEADER', 9, '$ACADVER', 1, 'AC1018',
+      9, '$HANDSEED', 5, handle(firstEntity + model.contours.length + fills.length),
+      9, '$INSUNITS', 70, units[unit][1], 9, '$MEASUREMENT', 70, unit === 'in' ? 0 : 1,
+      9, '$EXTMIN', 10, coord(box.minX || 0), 20, coord(box.minY || 0), 30, 0,
+      9, '$EXTMAX', 10, coord(box.maxX || 0), 20, coord(box.maxY || 0), 30, 0,
+      9, '$FILLMODE', 70, 1, 9, '$PSTYLEMODE', 290, 1,
+      0, 'ENDSEC', 0, 'SECTION', 2, 'CLASSES');
+    for (const [name, className, count] of [
+      ['ACDBDICTIONARYWDFLT', 'AcDbDictionaryWithDefault', 1],
+      ['ACDBPLACEHOLDER', 'AcDbPlaceHolder', 1],
+      ['LAYOUT', 'AcDbLayout', spaces.length]
+    ]) {
+      add(0, 'CLASS', 1, name, 2, className, 3, 'ObjectDBX Classes', 90, 0, 91, count, 280, 0, 281, 0);
+    }
+    add(0, 'ENDSEC', 0, 'SECTION', 2, 'TABLES');
+    // Modern DXF readers expect the standard drawing tables even for
+    // geometry that does not use text, dimensions, or application data.
+    table('VPORT', 'E', 0);
+    add(0, 'ENDTAB');
+    table('LTYPE', '1', 3);
+    for (const [name, id, description] of [
+      ['ByBlock', 'B', ''], ['ByLayer', 'C', ''], ['Continuous', 'D', 'Solid line']
+    ]) {
+      add(0, 'LTYPE', 5, id, 330, '1', 100, 'AcDbSymbolTableRecord', 100, 'AcDbLinetypeTableRecord',
+        2, name, 70, 0, 3, description, 72, 65, 73, 0, 40, 0);
+    }
+    add(0, 'ENDTAB');
+    table('LAYER', '2', labels.length);
+    for (const [i, label] of labels.entries()) {
+      add(0, 'LAYER', 5, handle(32 + i), 330, '2', 100, 'AcDbSymbolTableRecord',
+        100, 'AcDbLayerTableRecord', 2, layer(label), 70, 0, 62, 7);
+      if (label && (multicolour || fills.length)) add(420, parseInt(palette[label].slice(1), 16));
+      add(6, 'Continuous', 290, 1, 370, -3, 390, objects.normalPlotStyle);
+    }
+    add(0, 'ENDTAB');
+    table('STYLE', 'F', 1);
+    add(0, 'STYLE', 5, '10', 330, 'F', 100, 'AcDbSymbolTableRecord',
+      100, 'AcDbTextStyleTableRecord', 2, 'Standard', 70, 0,
+      40, 0, 41, 1, 50, 0, 71, 0, 42, 1, 3, 'txt', 4, '', 0, 'ENDTAB');
+    table('VIEW', '11', 0);
+    add(0, 'ENDTAB');
+    table('UCS', '12', 0);
+    add(0, 'ENDTAB');
+    table('APPID', '13', 1);
+    add(0, 'APPID', 5, '14', 330, '13', 100, 'AcDbSymbolTableRecord',
+      100, 'AcDbRegAppTableRecord', 2, 'ACAD', 70, 0, 0, 'ENDTAB');
+    table('DIMSTYLE', '15', 1);
+    add(100, 'AcDbDimStyleTable', 71, 1,
+      0, 'DIMSTYLE', 105, '16', 330, '15', 100, 'AcDbSymbolTableRecord',
+      100, 'AcDbDimStyleTableRecord', 2, 'Standard', 70, 0, 340, '10', 0, 'ENDTAB');
+    table('BLOCK_RECORD', '3', spaces.length);
+    for (const { name, record, layout } of spaces) {
+      add(0, 'BLOCK_RECORD', 5, record, 330, '3', 100, 'AcDbSymbolTableRecord',
+        100, 'AcDbBlockTableRecord', 2, name, 340, layout);
+    }
+    add(0, 'ENDTAB', 0, 'ENDSEC', 0, 'SECTION', 2, 'BLOCKS');
+    for (const { name, record, start, end } of spaces) {
+      add(0, 'BLOCK', 5, start, 330, record, 100, 'AcDbEntity', 8, '0',
+        100, 'AcDbBlockBegin', 2, name, 70, 0, 10, 0, 20, 0, 30, 0, 3, name, 1, '',
+        0, 'ENDBLK', 5, end, 330, record, 100, 'AcDbEntity', 8, '0', 100, 'AcDbBlockEnd');
+    }
+    add(0, 'ENDSEC', 0, 'SECTION', 2, 'ENTITIES');
+    for (const [i, fill] of fills.entries()) {
+      add(0, 'HATCH', 5, handle(firstEntity + model.contours.length + i), 330, spaces[0].record,
+        100, 'AcDbEntity', 8, layer(fill.label), 420, parseInt(palette[fill.label].slice(1), 16),
+        100, 'AcDbHatch', 10, 0, 20, 0, 30, 0, 210, 0, 220, 0, 230, 1,
+        2, 'SOLID', 70, 1, 71, 0, 91, fill.loops.length);
+      for (const [j, points] of fill.loops.entries()) {
+        add(92, j === 0 ? 3 : 2, 72, 0, 73, 1, 93, points.length);
+        for (const [x, y] of points) add(10, coord(x), 20, coord(y));
+        add(97, 0);
+      }
+      add(75, 0, 76, 1, 98, 0);
+    }
+    for (const [i, ring] of model.contours.entries()) {
+      add(0, 'LWPOLYLINE', 5, handle(firstEntity + i), 330, spaces[0].record, 100, 'AcDbEntity', 8, layer(ring.label),
+        100, 'AcDbPolyline', 90, ring.points.length, 70, 1);
+      for (const [x, y] of ring.points) add(10, coord(x), 20, coord(y));
+    }
+    add(0, 'ENDSEC', 0, 'SECTION', 2, 'OBJECTS',
+      0, 'DICTIONARY', 5, objects.root, 330, '0', 100, 'AcDbDictionary', 281, 1,
+      3, 'ACAD_GROUP', 350, objects.groups, 3, 'ACAD_LAYOUT', 350, objects.layouts,
+      3, 'ACAD_PLOTSTYLENAME', 350, objects.plotStyles,
+      0, 'DICTIONARY', 5, objects.groups, 330, objects.root, 100, 'AcDbDictionary', 281, 1,
+      0, 'ACDBDICTIONARYWDFLT', 5, objects.plotStyles, 330, objects.root,
+      100, 'AcDbDictionary', 281, 1, 3, 'Normal', 350, objects.normalPlotStyle,
+      100, 'AcDbDictionaryWithDefault', 340, objects.normalPlotStyle,
+      0, 'ACDBPLACEHOLDER', 5, objects.normalPlotStyle, 330, objects.plotStyles,
+      0, 'DICTIONARY', 5, objects.layouts, 330, objects.root, 100, 'AcDbDictionary', 281, 1);
+    for (const { layout, title } of spaces) add(3, title, 350, layout);
+    for (const [tab, { layout, title, record }] of spaces.entries()) {
+      add(0, 'LAYOUT', 5, layout, 330, objects.layouts,
+        100, 'AcDbPlotSettings', 1, '', 2, 'none', 4, '', 6, '',
+        40, 0, 41, 0, 42, 0, 43, 0, 44, 210, 45, 297,
+        46, 0, 47, 0, 48, 0, 49, 0, 140, 0, 141, 0, 142, 1, 143, 1,
+        70, tab === 0 ? 1024 : 0, 72, 1, 73, 0, 74, 5, 7, '',
+        75, 16, 76, 0, 77, 2, 78, 300, 147, 1, 148, 0, 149, 0,
+        100, 'AcDbLayout', 1, title, 70, 1, 71, tab,
+        10, 0, 20, 0, 11, 210, 21, 297, 12, 0, 22, 0, 32, 0,
+        14, 1e20, 24, 1e20, 34, 1e20, 15, -1e20, 25, -1e20, 35, -1e20,
+        146, 0, 13, 0, 23, 0, 33, 0, 16, 1, 26, 0, 36, 0, 17, 0, 27, 1, 37, 0,
+        76, 1, 330, record);
+    }
+    add(0, 'ENDSEC', 0, 'EOF');
+    return lines.join('\r\n') + '\r\n';
+  }
+
+  return { defaults, units, area, bounds, trace, preprocess, transform, dxf, luminance, boxBlur };
+}
+globalThis.PNGDXF = createGeometry();
+
+
+/* Contour cleanup and the cached conversion pipeline. */
+function createProcessing(geometry) {
+  const { area, bounds, trace, transform, preprocess, units, dxf } = geometry;
+  const equal = (a, b) => a[0] === b[0] && a[1] === b[1];
+  const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+
+  function removeNoise(labels, width, minimum) {
+    if (minimum <= 1) return;
+    const seen = new Uint8Array(labels.length);
+    const queue = new Int32Array(labels.length);
+    for (let i = 0; i < labels.length; i++) {
+      const label = labels[i];
+      if (!label || seen[i]) continue;
+      let end = 1;
+      queue[0] = i;
+      seen[i] = 1;
+      function visit(index) {
+        if (!seen[index] && labels[index] === label) {
+          seen[index] = 1;
+          queue[end++] = index;
+        }
+      }
+      for (let pos = 0; pos < end; pos++) {
+        const next = queue[pos], x = next % width;
+        if (x) visit(next - 1);
+        if (x < width - 1) visit(next + 1);
+        visit(next - width);
+        visit(next + width);
+      }
+      if (end < minimum) for (let pos = 0; pos < end; pos++) labels[queue[pos]] = 0;
+    }
+  }
+
+  function clean(points) {
+    const distinct = points.filter((p, i) => !equal(p, points[(i + 1) % points.length]));
+    return distinct.filter((p, i) => cross(distinct[(i + distinct.length - 1) % distinct.length],
+      p, distinct[(i + 1) % distinct.length]) !== 0);
+  }
+
+  function anchors(points) {
+    // Keep the extrema so optimisation never changes the specified scale.
+    const indices = [0, 0, 0, 0];
+    for (let i = 1; i < points.length; i++) {
+      const [x, y] = points[i];
+      if (x < points[indices[0]][0]) indices[0] = i;
+      if (y < points[indices[1]][1]) indices[1] = i;
+      if (x > points[indices[2]][0]) indices[2] = i;
+      if (y > points[indices[3]][1]) indices[3] = i;
+    }
+    return [...new Set([0, ...indices, Math.floor(points.length / 2)])].sort((a, b) => a - b);
+  }
+
+  function smooth(points, strength) {
+    const fixed = new Set(anchors(points));
+    return points.map((p, i) => {
+      if (fixed.has(i)) return p;
+      const prev = points[(i + points.length - 1) % points.length], next = points[(i + 1) % points.length];
+      // Keep corners with two substantial straight runs. Limit the movement
+      // of staircase corners to less than half a pixel along either axis.
+      const before = Math.hypot(p[0] - prev[0], p[1] - prev[1]);
+      const after = Math.hypot(p[0] - next[0], p[1] - next[1]);
+      if (Math.min(before, after) >= 3) return p;
+      const dx = (prev[0] + next[0]) / 2 - p[0], dy = (prev[1] + next[1]) / 2 - p[1];
+      const factor = strength * Math.min(0.6, 0.45 / Math.hypot(dx, dy));
+      return factor ? [p[0] + dx * factor, p[1] + dy * factor] : p;
+    });
+  }
+
+  function simplify(points, epsilon, sx, sy) {
+    if (!epsilon) return points;
+    const fixed = anchors(points), keep = new Uint8Array(points.length);
+    // RDP on open spans between fixed anchors, measured in drawing units.
+    // The stack avoids recursion limits. Abruptly expensive rings keep their vertices.
+    const stack = fixed.map((start, i) => [start, fixed[i + 1] ?? points.length]);
+    let budget = Math.max(20000, points.length * 40);
+    for (const index of fixed) keep[index] = 1;
+    while (stack.length) {
+      const [start, end] = stack.pop();
+      const a = points[start], b = points[end % points.length];
+      const dx = (b[0] - a[0]) * sx, dy = (b[1] - a[1]) * sy;
+      const length = dx * dx + dy * dy;
+      let furthest = -1, max = epsilon * epsilon;
+      for (let i = start + 1; i < end; i++) {
+        if (--budget < 0) return points;
+        const x = (points[i][0] - a[0]) * sx, y = (points[i][1] - a[1]) * sy;
+        const t = length ? Math.max(0, Math.min(1, (x * dx + y * dy) / length)) : 0;
+        const distance = (x - t * dx) ** 2 + (y - t * dy) ** 2;
+        if (distance > max) { max = distance; furthest = i; }
+      }
+      if (furthest >= 0) {
+        keep[furthest] = 1;
+        stack.push([start, furthest], [furthest, end]);
+      }
+    }
+    return points.filter((_, i) => keep[i]);
+  }
+
+  function overlaps(a, b) {
+    return a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY;
+  }
+
+  function intersect(a, b, c, d) {
+    if (Math.max(a[0], b[0]) < Math.min(c[0], d[0]) || Math.max(c[0], d[0]) < Math.min(a[0], b[0]) ||
+        Math.max(a[1], b[1]) < Math.min(c[1], d[1]) || Math.max(c[1], d[1]) < Math.min(a[1], b[1])) return false;
+    return Math.sign(cross(a, b, c)) * Math.sign(cross(a, b, d)) <= 0 &&
+      Math.sign(cross(c, d, a)) * Math.sign(cross(c, d, b)) <= 0;
+  }
+
+  function contains(points, [x, y]) {
+    let inside = false;
+    for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+      const [ax, ay] = points[i], [bx, by] = points[j];
+      if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) inside = !inside;
+    }
+    return inside;
+  }
+
+  function sameFrame(a, b) {
+    return a.minX === b.minX && a.minY === b.minY && a.maxX === b.maxX && a.maxY === b.maxY;
+  }
+
+  function safeCandidate(candidate, ring, rings, budget, preserveFrame = true) {
+    const frame = bounds([candidate]);
+    if (candidate.length < 3 || Math.sign(area(candidate)) !== Math.sign(ring.signedArea) ||
+        Math.abs(area(candidate)) < Math.abs(ring.signedArea) * 0.5 ||
+        (preserveFrame && !sameFrame(frame, ring.frame))) return false;
+
+    // Conservatively keep the raster outline if topology cannot be verified
+    // within the budget. Bounding boxes reject unrelated contours quickly.
+    for (let i = 0; i < candidate.length; i++) {
+      const a = candidate[i], b = candidate[(i + 1) % candidate.length];
+      for (let j = i + 2; j < candidate.length; j++) {
+        if (i === 0 && j === candidate.length - 1) continue;
+        if (--budget.left < 0 || intersect(a, b, candidate[j], candidate[(j + 1) % candidate.length])) return false;
+      }
+    }
+    for (const other of rings) {
+      if (--budget.left < 0) return false;
+      if (other === ring || (!overlaps(ring.frame, other.frame) && !overlaps(frame, other.frame))) continue;
+      const points = other.points;
+      for (let i = 0; i < candidate.length; i++) for (let j = 0; j < points.length; j++) {
+        if (--budget.left < 0 || intersect(candidate[i], candidate[(i + 1) % candidate.length],
+          points[j], points[(j + 1) % points.length])) return false;
+      }
+      if (contains(candidate, points[0]) !== contains(ring.points, points[0]) ||
+          contains(points, candidate[0]) !== contains(points, ring.points[0])) return false;
+    }
+    return true;
+  }
+
+  function createEdgeSampler(source, settings, maskAlpha, removedMatte, palette) {
+    const { rgba, width, height } = source;
+    const alphaOnly = maskAlpha && settings.alpha;
+    // Threshold at the same half-step as the integer grayscale mask.
+    const cutoff = alphaOnly ? 127.5 : removedMatte ? 0.5 :
+      settings.threshold + (settings.invert ? -0.5 : 0.5);
+    const directions = removedMatte ? palette.map(colour => colour && [1, 3, 5].map((index, channel) =>
+      parseInt(colour.slice(index, index + 2), 16) - removedMatte[channel])) : null;
+    function value(x, y, label) {
+      const i = (Math.floor(y) * width + Math.floor(x)) * 4;
+      if (alphaOnly) return rgba[i + 3];
+      const a = rgba[i + 3] / 255;
+      if (directions) {
+        const [r, g, b] = directions[label];
+        const rgb = [rgba[i], rgba[i + 1], rgba[i + 2]].map((channel, index) =>
+          (settings.alpha ? channel : channel * a + 255 * (1 - a)) - removedMatte[index]);
+        return (rgb[0] * r + rgb[1] * g + rgb[2] * b) / (r * r + g * g + b * b);
+      }
+      return geometry.luminance(rgba[i], rgba[i + 1], rgba[i + 2]) * a + 255 * (1 - a);
+    }
+    return (a, b, label) => {
+      const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
+      const dx = b[1] - a[1], dy = a[0] - b[0];
+      if (x === 0 || x === width || y === 0 || y === height ||
+          settings.blur || (settings.mode === 'color' && !alphaOnly && !directions)) return [x, y];
+      const inside = value(x - dx / 2, y - dy / 2, label), outside = value(x + dx / 2, y + dy / 2, label);
+      const higherInside = alphaOnly || directions || settings.invert;
+      const crosses = higherInside ? inside >= cutoff && outside < cutoff : inside < cutoff && outside >= cutoff;
+      const offset = crosses ? (cutoff - inside) / (outside - inside) - 0.5 : 0;
+      return [x + dx * offset, y + dy * offset];
+    };
+  }
+
+  function fitRasterEdge(raw, ring, sampleEdge) {
+    const n = raw.length;
+    const crossings = raw.map((point, i) => sampleEdge(point, raw[(i + 1) % n], ring.label));
+    const vertices = new Map(raw.map((point, i) => [point, i]));
+    const fixed = new Uint8Array(n);
+    const corner = new Map();
+    const points = ring.points;
+    for (let i = 0; i < points.length; i++) {
+      const a = points[(i + points.length - 1) % points.length], b = points[i];
+      const c = points[(i + 1) % points.length];
+      const before = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]);
+      const after = Math.abs(c[0] - b[0]) + Math.abs(c[1] - b[1]);
+      if (Math.min(before, after) < 3) continue;
+      const index = vertices.get(b);
+      const prev = crossings[(index + n - 1) % n], next = crossings[index];
+      // Intersect the horizontal and vertical edge positions at a supported corner.
+      corner.set(index, a[0] === b[0] ? [prev[0], next[1]] : [next[0], prev[1]]);
+      fixed[index] = 1;
+    }
+    const path = crossings.map((next, i) => {
+      const prev = crossings[(i + n - 1) % n];
+      return corner.get(i) ?? [(prev[0] + next[0]) / 2, (prev[1] + next[1]) / 2];
+    });
+    const radius = n < 36 ? 1 : n < 100 ? 2 : 3;
+    return path.map(([x, y], i) => {
+      if (fixed[i]) return path[i];
+      let dx = 0, dy = 0, weight = radius + 1;
+      for (const direction of [-1, 1]) for (let j = 1; j <= radius; j++) {
+        const index = (i + n + direction * j) % n;
+        const w = radius + 1 - j;
+        dx += (path[index][0] - x) * w;
+        dy += (path[index][1] - y) * w;
+        weight += w;
+        if (fixed[index]) break;
+      }
+      const limit = Math.max(weight, Math.hypot(dx, dy) / 0.55);
+      return [x + dx / limit, y + dy / limit];
+    });
+  }
+
+  function optimize(raw, imageWidth, imageHeight, settings, sampleEdge) {
+    const unique = new Set();
+    const rings = [];
+    let original = 0, rejected = 0;
+    for (const ring of raw) {
+      if (Math.abs(ring.signedArea) < settings.area) continue;
+      const points = clean(ring.points);
+      if (points.length < 3 || !ring.signedArea) { rejected++; continue; }
+      let first = 0;
+      for (let i = 1; i < points.length; i++) {
+        if (points[i][0] < points[first][0] || (points[i][0] === points[first][0] &&
+          points[i][1] < points[first][1])) first = i;
+      }
+      const key = ring.label + ':' + points.slice(first).concat(points.slice(0, first)).join(';');
+      if (unique.has(key)) { rejected++; continue; }
+      unique.add(key);
+      original += ring.points.length;
+      rings.push({ ...ring, points, frame: bounds([points]), raw: sampleEdge ? ring.points : undefined });
+    }
+    const scale = transform(rings, imageWidth, imageHeight, settings);
+    const mmPerUnit = units[settings.unit][0];
+    const budget = { left: 2500000 };
+    let preserved = 0, fitted = 0;
+    if (sampleEdge) for (const ring of rings) {
+      // Keep dots and tiny counters, and retain identical colour interfaces.
+      if (ring.shared || Math.min(ring.frame.width, ring.frame.height) <= 2) continue;
+      const path = fitRasterEdge(ring.raw, ring, sampleEdge);
+      const epsilon = ring.raw.length < 36 ? 0.20 : ring.raw.length < 100 ? 0.31 : 0.40;
+      const candidate = clean(simplify(path, epsilon, 1, 1));
+      if (safeCandidate(candidate, ring, rings, budget, false)) {
+        ring.points = candidate;
+        ring.frame = bounds([candidate]);
+        fitted++;
+      } else preserved++;
+    }
+    for (const ring of rings) delete ring.raw;
+    // A one-pixel cap prevents large tolerances from erasing narrow raster detail.
+    const tolerance = Math.min(settings.tolerance / mmPerUnit, Math.min(scale.sx, scale.sy));
+    if (tolerance || settings.smooth) for (const ring of rings) {
+      if (ring.shared) continue;
+      const rounded = settings.smooth ? smooth(ring.points, settings.smooth) : ring.points;
+      const reduced = clean(simplify(rounded, tolerance, scale.sx, scale.sy));
+      const changed = reduced.length !== ring.points.length ||
+        reduced.some((point, i) => !equal(point, ring.points[i]));
+      if (!changed) continue;
+      if (safeCandidate(reduced, ring, rings, budget)) ring.points = reduced;
+      else preserved++;
+    }
+    return { rings, original, preserved, rejected, fitted };
+  }
+
+  function makeFills(contours) {
+    const byLabel = new Map(), fills = [], holes = [];
+    for (const ring of contours) {
+      const frame = bounds([ring.points]);
+      if (ring.hole) {
+        holes.push({ ...ring, frame });
+        continue;
+      }
+      const fill = { label: ring.label, loops: [ring.points] };
+      const entry = { fill, frame, area: Math.abs(area(ring.points)) };
+      if (!byLabel.has(ring.label)) byLabel.set(ring.label, []);
+      byLabel.get(ring.label).push(entry);
+      fills.push(fill);
+    }
+    const skipped = new Set();
+    for (const hole of holes) {
+      let parent;
+      const b = hole.frame;
+      for (const outer of byLabel.get(hole.label) ?? []) {
+        const a = outer.frame;
+        if ((parent && outer.area >= parent.area) || b.minX < a.minX || b.maxX > a.maxX ||
+            b.minY < a.minY || b.maxY > a.maxY) continue;
+        if (hole.points.some(point => contains(outer.fill.loops[0], point))) parent = outer;
+      }
+      if (parent) parent.fill.loops.push(hole.points);
+      else skipped.add(hole.label);
+    }
+    return { fills: fills.filter(fill => !skipped.has(fill.label)), skipped };
+  }
+
+  function createPipeline(segment = preprocess) {
+    let image, lastKey, traced;
+    return (source, settings) => {
+      const { rgba, width, height } = source;
+      const key = JSON.stringify([settings.mode, settings.threshold, settings.invert, settings.alpha,
+        settings.blur, settings.noise, settings.colors, settings.removeMatte]);
+      if (source !== image || key !== lastKey) {
+        const segmented = segment(rgba, width, height, settings);
+        removeNoise(segmented.labels, width, settings.noise);
+        const contours = trace(segmented.labels, width, height);
+        traced = { ...segmented, labels: undefined, contours };
+        image = source;
+        lastKey = key;
+      }
+      const { palette, contours, maskAlpha, removedMatte } = traced;
+      const sampleEdge = settings.optimise ?
+        createEdgeSampler(source, settings, maskAlpha, removedMatte, palette) : undefined;
+      const { rings, original, preserved, rejected, fitted } = optimize(contours, width, height, settings, sampleEdge);
+      const model = transform(rings, width, height, settings);
+      const multicolour = settings.mode === 'color';
+      const shading = settings.shade ? makeFills(model.contours) : { fills: [], skipped: new Set() };
+      model.fills = shading.fills;
+      model.shaded = settings.shade;
+      const file = model.contours.length ? dxf(model, settings.unit, palette, multicolour) : '';
+      const warnings = [];
+      if (shading.skipped.size) warnings.push('Some layers kept outlines only because their hatch holes could not be assigned.');
+      if (preserved) warnings.push('Some contour adjustments were skipped to preserve geometry.');
+      if (settings.optimise && !fitted && rings.length) warnings.push('Edge optimisation found no contours it could safely refit.');
+      if (rejected) warnings.push(rejected + ' duplicate or degenerate contour(s) removed.');
+      if (!file) warnings.push('No contours found. Adjust preprocessing or the minimum sizes.');
+      return { ...model, palette, multicolour, maskAlpha, file, original, warnings,
+        vertices: model.contours.reduce((sum, ring) => sum + ring.points.length, 0),
+        holes: model.contours.filter(ring => ring.hole).length };
+    };
+  }
+  return { clean, contains, intersect, simplify, optimize, removeNoise, createPipeline };
+}
+
+
+/* Logo-oriented palette fitting in a 5-bit RGB histogram. */
+function createColourSegmentation(geometry) {
+  const empty = 65535;
+  const keyFor = (r, g, b) => ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+  const hex = value => Math.round(value).toString(16).padStart(2, '0');
+  const distance = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+
+  function similarInk(a, b) {
+    const separation = distance(a, b);
+    if (separation < 48 ** 2) return true;
+    if (separation > 95 ** 2 || Math.max(...a) - Math.min(...a) < 45 ||
+        Math.max(...b) - Math.min(...b) < 45) return false;
+    // Compare chroma direction separately from brightness to group a modest
+    // gradient in one ink without treating red and neutral lettering alike.
+    const ar = 2 * a[0] - a[1] - a[2], ag = Math.sqrt(3) * (a[1] - a[2]);
+    const br = 2 * b[0] - b[1] - b[2], bg = Math.sqrt(3) * (b[1] - b[2]);
+    return ar * br + ag * bg > 0.975 * Math.hypot(ar, ag) * Math.hypot(br, bg);
+  }
+
+  function similarKeys(a, b, tolerance) {
+    if (a === b) return true;
+    if (b === empty || b === undefined) return false;
+    return Math.abs((a >> 10) - (b >> 10)) <= tolerance &&
+      Math.abs(((a >> 5) & 31) - ((b >> 5) & 31)) <= tolerance &&
+      Math.abs((a & 31) - (b & 31)) <= tolerance;
+  }
+
+  function borderColour(keys, width, height, bins) {
+    const counts = new Map();
+    let total = 0, dominant;
+    const add = key => {
+      if (key === empty) return;
+      total++;
+      const count = (counts.get(key) ?? 0) + 1;
+      counts.set(key, count);
+      if (dominant === undefined || count > counts.get(dominant)) dominant = key;
+    };
+    for (let x = 0; x < width; x++) {
+      add(keys[x]);
+      if (height > 1) add(keys[(height - 1) * width + x]);
+    }
+    for (let y = 1; y < height - 1; y++) {
+      add(keys[y * width]);
+      if (width > 1) add(keys[y * width + width - 1]);
+    }
+    if (dominant === undefined) return null;
+    const rgb = bins[dominant].rgb;
+    let support = 0;
+    for (const [key, count] of counts) if (distance(rgb, bins[key].rgb) <= 24 ** 2) support += count;
+    return support >= total * 0.85 ? rgb : null;
+  }
+
+  // Project a pixel onto the matte-to-ink colour segment. On a flat
+  // antialiased edge this estimates coverage and detects intermediate shades.
+  function blend(rgb, matte, ink, result) {
+    const r = ink[0] - matte[0], g = ink[1] - matte[1], b = ink[2] - matte[2];
+    const x = rgb[0] - matte[0], y = rgb[1] - matte[1], z = rgb[2] - matte[2];
+    const length = r * r + g * g + b * b;
+    const coverage = length ? Math.max(0, Math.min(1, (x * r + y * g + z * b) / length)) : 0;
+    result.coverage = coverage;
+    result.error = (x - r * coverage) ** 2 + (y - g * coverage) ** 2 + (z - b * coverage) ** 2;
+  }
+
+  function quantize(rgba, width, height, settings) {
+    const count = new Uint32Array(32768), core = new Uint32Array(count.length);
+    const sums = Array.from({ length: 3 }, () => new Float64Array(count.length));
+    const keys = new Uint16Array(width * height);
+    let maskAlpha = false;
+    for (let i = 0; i < keys.length; i++) {
+      const offset = i * 4, opacity = rgba[offset + 3] / 255;
+      if (settings.alpha && opacity < 0.5) {
+        keys[i] = empty;
+        maskAlpha = true;
+        continue;
+      }
+      const r = settings.alpha ? rgba[offset] : Math.round(rgba[offset] * opacity + 255 * (1 - opacity));
+      const g = settings.alpha ? rgba[offset + 1] : Math.round(rgba[offset + 1] * opacity + 255 * (1 - opacity));
+      const b = settings.alpha ? rgba[offset + 2] : Math.round(rgba[offset + 2] * opacity + 255 * (1 - opacity));
+      const key = keyFor(r, g, b);
+      keys[i] = key;
+      count[key]++;
+      sums[0][key] += r; sums[1][key] += g; sums[2][key] += b;
+    }
+    for (let i = 0; i < keys.length; i++) {
+      const key = keys[i];
+      if (key === empty) continue;
+      const x = i % width;
+      if (similarKeys(key, x ? keys[i - 1] : key, 1) &&
+          similarKeys(key, x + 1 < width ? keys[i + 1] : key, 1) &&
+          similarKeys(key, i >= width ? keys[i - width] : key, 1) &&
+          similarKeys(key, i + width < keys.length ? keys[i + width] : key, 1)) core[key]++;
+    }
+
+    const indexed = Array(count.length), bins = [];
+    for (let key = 0; key < count.length; key++) if (count[key]) {
+      const bin = { key, score: core[key], count: count[key], rgb: sums.map(values => values[key] / count[key]) };
+      indexed[key] = bin;
+      bins.push(bin);
+    }
+    const labels = new Uint8Array(keys.length), palette = [null];
+    if (!bins.length) return { labels, palette, maskAlpha };
+
+    // A transparent canvas already defines its own background. On an opaque
+    // image a strong border consensus can serve as the matte for edge fitting.
+    let matte = maskAlpha ? null : borderColour(keys, width, height, indexed);
+    if (matte && !bins.some(bin => distance(bin.rgb, matte) > 24 ** 2)) matte = null;
+    const removeMatte = Boolean(matte && settings.removeMatte);
+    const inks = [];
+    const projection = { coverage: 0, error: 0 };
+    const candidates = bins.filter(bin => !matte || distance(bin.rgb, matte) > 24 ** 2);
+    candidates.sort((a, b) => b.score - a.score || b.count - a.count);
+    const hasCore = candidates.some(bin => bin.score > 0);
+    const limit = settings.colors - (matte && !removeMatte ? 1 : 0);
+    for (const bin of candidates) {
+      if (inks.length >= limit) break;
+      if (hasCore && !bin.score) continue;
+      const redundant = inks.some(ink => {
+        if (similarInk(bin.rgb, ink)) return true;
+        if (!matte) return false;
+        blend(bin.rgb, matte, ink, projection);
+        return projection.error < 20 ** 2 && projection.coverage > 0;
+      });
+      if (!redundant) inks.push(bin.rgb);
+    }
+
+    const matteLabel = matte && !removeMatte ? palette.push('#' + matte.map(hex).join('')) - 1 : 0;
+    const inkLabels = inks.map(rgb => palette.push('#' + rgb.map(hex).join('')) - 1);
+    const lookup = new Uint8Array(count.length);
+    for (const bin of bins) {
+      let best = Infinity, label = matteLabel;
+      if (matte && distance(bin.rgb, matte) <= 16 ** 2) {
+        lookup[bin.key] = matteLabel;
+        continue;
+      }
+      for (let i = 0; i < inks.length; i++) {
+        let error = distance(bin.rgb, inks[i]), inkLabel = inkLabels[i];
+        if (matte) {
+          blend(bin.rgb, matte, inks[i], projection);
+          error = projection.error + (1 - projection.coverage) ** 2;
+          if (projection.coverage < 0.5) inkLabel = matteLabel;
+        }
+        if (error < best) { best = error; label = inkLabel; }
+      }
+      lookup[bin.key] = label;
+    }
+    for (let i = 0; i < keys.length; i++) if (keys[i] !== empty) labels[i] = lookup[keys[i]];
+
+    // Iterated four-neighbour majority smoothing does not create intermediate
+    // colours or change the foreground footprint.
+    const next = settings.blur ? new Uint8Array(labels.length) : null;
+    for (let pass = 0; pass < settings.blur; pass++) {
+      for (let i = 0; i < labels.length; i++) {
+        const x = i % width, label = labels[i];
+        if (!label) continue;
+        const above = labels[i - width], below = labels[i + width];
+        const left = x ? labels[i - 1] : 0, right = x < width - 1 ? labels[i + 1] : 0;
+        next[i] = above && above === below && (above === left || above === right) ? above :
+          left && left === right && (left === above || left === below) ? left : label;
+      }
+      labels.set(next);
+    }
+    return { labels, palette, maskAlpha, removedMatte: removeMatte ? matte : null };
+  }
+
+  return (rgba, width, height, settings) => settings.mode === 'color' ?
+    quantize(rgba, width, height, settings) : geometry.preprocess(rgba, width, height, settings);
+}
+
+
+(() => {
+  'use strict';
+  const g = PNGDXF;
+  const $ = id => document.getElementById(id);
+  const processing = createProcessing(g);
+  const segment = typeof createColourSegmentation === 'function' ? createColourSegmentation(g) : g.preprocess;
+  const fallback = processing.createPipeline(segment);
+  const number = new Intl.NumberFormat('en-AU', { maximumSignificantDigits: 7 });
+  const options = Object.keys(g.defaults).filter(key => key !== 'driver');
+  const sliders = ['threshold', 'blur', 'smooth', 'colors'];
+  const svg = $('drawing'), cad = $('cad');
+  let settings, source, model, objectURL, timer, ticket = 0, loading = 0;
+  let worker, workerImage, pending, wanted, scene, view, drag;
+
+  function workerProgram() {
+    const geometry = createGeometry();
+    const colour = typeof createColourSegmentation === 'function' ? createColourSegmentation(geometry) : geometry.preprocess;
+    const run = createProcessing(geometry).createPipeline(colour);
+    let image;
+    self.onmessage = ({ data }) => {
+      if (data.source) image = data.source;
+      try {
+        self.postMessage({ id: data.id, result: run(image, data.settings) });
+      } catch (error) {
+        self.postMessage({ id: data.id, error: error.message });
+      }
+    };
+  }
+
+  function startWorker() {
+    if (!window.Worker) return;
+    const colour = typeof createColourSegmentation === 'function' ? createColourSegmentation.toString() : '';
+    const code = [createGeometry.toString(), createProcessing.toString(), colour, '(' + workerProgram + ')()'].join('\n');
+    const url = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+    try {
+      worker = new Worker(url);
+      worker.onmessage = ({ data }) => {
+        if (pending?.id !== data.id) return;
+        pending = undefined;
+        receive(data);
+        dispatch();
+      };
+      worker.onerror = () => {
+        worker.terminate();
+        worker = undefined;
+        pending = undefined;
+        schedule(0);
+      };
+    } catch {
+      worker = undefined;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function dispatch() {
+    if (pending || !wanted) return;
+    const job = wanted;
+    wanted = undefined;
+    if (job.id !== ticket) return;
+    if (worker) {
+      pending = job;
+      try {
+        const payload = { id: job.id, settings: job.settings };
+        if (job.source !== workerImage) {
+          payload.source = { ...job.source, rgba: job.source.rgba.slice() };
+          worker.postMessage(payload, [payload.source.rgba.buffer]);
+          workerImage = job.source;
+        } else worker.postMessage(payload);
+        return;
+      } catch {
+        worker.terminate();
+        worker = undefined;
+        pending = undefined;
+      }
+    }
+    try { receive({ id: job.id, result: fallback(job.source, job.settings) }); }
+    catch (error) { receive({ id: job.id, error: error.message }); }
+  }
+
+  function syncControls() {
+    for (const key of options) {
+      const input = $(key);
+      if (input.type === 'checkbox') input.checked = settings[key];
+      else input.value = settings[key];
+    }
+    syncLabels();
+  }
+
+  function syncLabels() {
+    for (const key of sliders) $(key + 'Value').value = settings[key];
+    $('thresholdRow').hidden = settings.mode !== 'mono';
+    $('colorRow').hidden = settings.mode !== 'color';
+    $('matteRow').hidden = settings.mode !== 'color';
+    const masked = settings.mode === 'mono' && settings.alpha && Boolean(source?.transparent);
+    $('threshold').disabled = masked;
+    $('invert').disabled = masked || settings.mode === 'color';
+    $('alphaHint').hidden = !masked;
+  }
+
+  function schedule(delay = 125) {
+    clearTimeout(timer);
+    const id = ++ticket;
+    $('export').disabled = true;
+    if (!source) return;
+    const invalid = options.map($).find(input => input.type === 'number' &&
+      !input.disabled && (input.value === '' || input.validity.badInput ||
+        input.validity.rangeOverflow || input.validity.rangeUnderflow ||
+        (['noise', 'area'].includes(input.id) && input.validity.stepMismatch)) &&
+      (!settings.lock || !['width', 'height'].includes(input.id) || settings.driver === input.id));
+    if (invalid) {
+      report('Check settings', 'Enter a valid value for ' + invalid.closest('label').textContent.trim() + '.');
+      return;
+    }
+    report('Tracing…');
+    timer = setTimeout(() => {
+      wanted = { id, source, settings: { ...settings } };
+      dispatch();
+    }, delay);
+  }
+
+  function report(state, warning = '') {
+    $('state').value = state;
+    $('warning').textContent = warning;
+    $('warning').hidden = !warning;
+  }
+
+  function receive({ id, error, result }) {
+    if (id !== ticket) return;
+    if (error) {
+      model = undefined;
+      render();
+      report('Conversion failed', error);
+      return;
+    }
+    const previous = model;
+    model = result;
+    const opposite = settings.driver === 'width' ? 'height' : 'width';
+    if (settings.lock) {
+      settings[opposite] = model[opposite];
+      $(opposite).value = Number(model[opposite].toPrecision(12));
+    }
+    render();
+    if (!view || !previous || previous.width !== model.width || previous.height !== model.height) fit();
+    $('export').disabled = !model.file;
+    report(model.file ? 'Ready to export' : 'No geometry', model.warnings.join(' '));
+  }
+
+  function render() {
+    const count = model?.contours.length || 0;
+    const hasGeometry = count > 0;
+    $('vectorEmpty').hidden = hasGeometry;
+    $('vectorEmpty').textContent = source ? 'No geometry to display' : 'Vector geometry appears here';
+    cad.classList.toggle('ready', hasGeometry);
+    for (const key of ['zoomIn', 'zoomOut', 'fit', 'fill', 'vertices']) $(key).disabled = !hasGeometry;
+    $('fill').closest('label').hidden = Boolean(model?.shaded);
+    $('scaleLabel').value = hasGeometry ? settings.unit + ' · XY plane' : 'CAD view';
+    const stat = (key, value) => $('stat' + key).textContent = model ? value : '—';
+    stat('Contours', number.format(count));
+    stat('Holes', number.format(model?.holes || 0));
+    stat('Original', number.format(model?.original || 0));
+    stat('Vertices', number.format(model?.vertices || 0));
+    stat('Reduction', model?.original ? number.format(Math.round(100 - 100 * model.vertices / model.original)) + '%' : '—');
+    stat('Size', model?.file ? (model.file.length / 1024).toFixed(1) + ' KiB' : '—');
+    stat('Dimensions', hasGeometry ? number.format(model.actual.width) + ' × ' +
+      number.format(model.actual.height) + ' ' + settings.unit : '—');
+    scene = undefined;
+    if (hasGeometry) {
+      const layers = new Map();
+      for (const ring of model.contours) {
+        const coordinates = ring.points.map(([x, y]) => x + ' ' + -y);
+        const path = 'M' + coordinates.join('L') + 'Z';
+        if (!layers.has(ring.label)) layers.set(ring.label, []);
+        layers.get(ring.label).push(path);
+      }
+      scene = { layers, fills: model.fills.map(fill => ({
+        label: fill.label,
+        paths: fill.loops.map(points => 'M' + points.map(([x, y]) => x + ' ' + -y).join('L') + 'Z')
+      })) };
+    }
+    paint();
+  }
+
+  function paint() {
+    svg.replaceChildren();
+    if (!scene) return;
+    const namespace = 'http://www.w3.org/2000/svg';
+    function path(attributes) {
+      const item = document.createElementNS(namespace, 'path');
+      for (const [key, value] of Object.entries(attributes)) item.setAttribute(key, value);
+      svg.append(item);
+    }
+    const filled = $('fill').checked;
+    for (const fill of scene.fills) path({
+      d: fill.paths.join(''), 'data-hatch': fill.label, fill: model.palette[fill.label], 'fill-rule': 'evenodd'
+    });
+    for (const [label, paths] of scene.layers) {
+      const color = model.palette[label];
+      const stroke = model.multicolour ? readableStroke(color) : color;
+      path({ d: paths.join(''), 'data-layer': label, fill: filled && !model.shaded ? color : 'none',
+        'fill-opacity': '.5', 'fill-rule': 'evenodd', stroke, 'stroke-width': '1.4' });
+    }
+    if ($('vertices').checked) {
+      scene.markers ??= model.contours.map(ring => ring.points.map(([x, y]) =>
+        'M' + x + ' ' + -y + 'h0').join('')).join('');
+      path({ d: scene.markers, fill: 'none', stroke: '#fff', 'stroke-width': '3', 'stroke-linecap': 'round' });
+    }
+  }
+
+  function readableStroke(hex) {
+    const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    if (g.luminance(...rgb) >= 105) return hex;
+    return '#' + rgb.map(value => Math.round(115 + value * 0.55).toString(16).padStart(2, '0')).join('');
+  }
+
+  function setView(next) {
+    view = next;
+    svg.setAttribute('viewBox', [view.x, view.y, view.w, view.h].join(' '));
+  }
+
+  function fit() {
+    if (!model?.contours.length) return;
+    const b = g.bounds(model.contours.map(ring => ring.points));
+    const ratio = Math.max(1, cad.clientWidth) / Math.max(1, cad.clientHeight);
+    const w = Math.max(b.width, b.height * ratio) * 1.20;
+    const h = w / ratio;
+    setView({ x: (b.minX + b.maxX - w) / 2, y: (-b.minY - b.maxY - h) / 2, w, h, fitWidth: w });
+  }
+
+  function zoom(factor, clientX, clientY) {
+    if (!view || !scene) return;
+    const scale = Math.max(0.015, Math.min(20, view.w * factor / view.fitWidth));
+    factor = scale * view.fitWidth / view.w;
+    const matrix = svg.getScreenCTM();
+    if (!matrix) return;
+    const pivot = clientX === undefined ? { x: view.x + view.w / 2, y: view.y + view.h / 2 } :
+      new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse());
+    setView({ ...view, x: pivot.x + (view.x - pivot.x) * factor,
+      y: pivot.y + (view.y - pivot.y) * factor, w: view.w * factor, h: view.h * factor });
+  }
+
+  async function loadPNG(file) {
+    if (!file) return;
+    const id = ++loading;
+    ++ticket;
+    clearTimeout(timer);
+    $('export').disabled = true;
+    report('Reading PNG…');
+    let nextURL;
+    try {
+      const header = new DataView(await file.slice(0, 24).arrayBuffer());
+      if (header.byteLength < 24 || header.getUint32(0) !== 0x89504e47 ||
+          header.getUint32(4) !== 0x0d0a1a0a || header.getUint32(12) !== 0x49484452) {
+        throw Error('Choose a valid PNG image.');
+      }
+      const width = header.getUint32(16), height = header.getUint32(20);
+      if (!width || !height || width > 16384 || height > 16384 || width * height > 16000000) {
+        throw Error('This PNG exceeds the 16 megapixel or 16,384 pixels per side limit. Crop it before converting.');
+      }
+      nextURL = URL.createObjectURL(file);
+      const image = new Image();
+      image.src = nextURL;
+      await image.decode();
+      if (id !== loading) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) throw Error('The browser could not allocate an image canvas.');
+      context.drawImage(image, 0, 0);
+      const rgba = context.getImageData(0, 0, width, height).data;
+      let transparent = false;
+      for (let i = 3; i < rgba.length; i += 4) if (rgba[i] < 128) { transparent = true; break; }
+      canvas.width = canvas.height = 1;
+      if (objectURL) URL.revokeObjectURL(objectURL);
+      objectURL = nextURL;
+      source = { rgba, width, height, transparent };
+      $('original').src = objectURL;
+      $('original').hidden = false;
+      $('rasterEmpty').hidden = true;
+      $('sourceSize').value = width + ' × ' + height + ' px';
+      $('fileLabel').textContent = file.name || 'Example.png';
+      model = view = undefined;
+      render();
+      syncLabels();
+      schedule(20);
+    } catch (error) {
+      if (id !== loading) return;
+      report('Could not read PNG', error.message);
+      $('export').disabled = !model?.file;
+    } finally {
+      if (nextURL && nextURL !== objectURL) URL.revokeObjectURL(nextURL);
+    }
+  }
+
+  function example() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 480; canvas.height = 360;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#102e31';
+    ctx.beginPath();
+    for (let i = 0; i < 48; i++) {
+      const angle = i * Math.PI / 24;
+      const r = i % 4 === 0 || i % 4 === 3 ? 119 : 143;
+      const x = 240 + r * Math.cos(angle), y = 180 + r * Math.sin(angle);
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    ctx.closePath();
+    ctx.moveTo(240 + 75, 180);
+    ctx.arc(240, 180, 75, 0, Math.PI * 2);
+    ctx.fill('evenodd');
+    ctx.fillStyle = '#168f81';
+    ctx.beginPath();
+    ctx.moveTo(222, 132); ctx.lineTo(279, 179); ctx.lineTo(222, 228); ctx.closePath(); ctx.fill();
+    canvas.toBlob(blob => {
+      if (blob) loadPNG(new File([blob], 'gear-example.png', { type: 'image/png' }));
+    });
+  }
+
+  for (const key of options) {
+    const input = $(key);
+    input.addEventListener('input', () => {
+      if (key === 'unit') {
+        const factor = g.units[settings.unit][0] / g.units[input.value][0];
+        for (const dimension of ['width', 'height']) settings[dimension] *= factor;
+      }
+      settings[key] = input.type === 'checkbox' ? input.checked :
+        ['number', 'range'].includes(input.type) ? input.valueAsNumber : input.value;
+      if (key === 'width' || key === 'height') settings.driver = key;
+      if (key === 'unit') syncControls(); else syncLabels();
+      schedule();
+    });
+  }
+
+  $('reset').onclick = () => {
+    settings = { ...g.defaults };
+    $('fill').checked = $('vertices').checked = false;
+    view = undefined;
+    syncControls();
+    schedule(0);
+  };
+  $('file').onchange = () => {
+    loadPNG($('file').files[0]);
+    $('file').value = '';
+  };
+  document.querySelector('label[for=file]').onkeydown = event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      $('file').click();
+    }
+  };
+  $('sample').onclick = example;
+  for (const name of ['dragover', 'drop']) window.addEventListener(name, event => event.preventDefault());
+  const drop = $('drop');
+  drop.ondragover = event => {
+    event.dataTransfer.dropEffect = 'copy';
+    drop.classList.add('drag');
+  };
+  drop.ondragleave = event => { if (!drop.contains(event.relatedTarget)) drop.classList.remove('drag'); };
+  drop.ondrop = event => {
+    drop.classList.remove('drag');
+    loadPNG(event.dataTransfer.files[0]);
+  };
+  $('export').onclick = () => {
+    if (!model?.file) return;
+    const url = URL.createObjectURL(new Blob([model.file], { type: 'application/dxf' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = $('fileLabel').textContent.replace(/\.png$/i, '') + '.dxf';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  };
+  $('fit').onclick = fit;
+  $('zoomIn').onclick = () => zoom(0.8);
+  $('zoomOut').onclick = () => zoom(1.25);
+  $('fill').onchange = $('vertices').onchange = paint;
+  cad.addEventListener('wheel', event => {
+    if (!scene) return;
+    event.preventDefault();
+    zoom(Math.exp(Math.max(-100, Math.min(100, event.deltaY)) * 0.003), event.clientX, event.clientY);
+  }, { passive: false });
+  cad.onpointerdown = event => {
+    if (!view || event.target.closest('button') || event.button !== 0) return;
+    const matrix = svg.getScreenCTM();
+    if (!matrix?.a) return;
+    drag = { id: event.pointerId, startX: event.clientX, startY: event.clientY, view, scale: matrix.a };
+    cad.setPointerCapture(event.pointerId);
+  };
+  cad.onpointermove = event => {
+    if (drag?.id !== event.pointerId) return;
+    setView({ ...drag.view, x: drag.view.x + (drag.startX - event.clientX) / drag.scale,
+      y: drag.view.y + (drag.startY - event.clientY) / drag.scale });
+  };
+  cad.onlostpointercapture = () => { drag = undefined; };
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(cad);
+
+  settings = { ...g.defaults };
+  syncControls();
+  render();
+  startWorker();
+})();
+
+
+</script>
+</body>
+</html>
+
